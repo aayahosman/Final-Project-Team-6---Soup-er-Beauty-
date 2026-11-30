@@ -18,3 +18,4 @@ dataset2_reddit/reddit_all_threads.csv
 
 # Export folders
 exported_threads/
+topic_model_results/
