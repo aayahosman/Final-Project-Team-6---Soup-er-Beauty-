@@ -1,7 +1,7 @@
-## Dataset 1: Reddit Data
+## Dataset 1: Identifying Themes and Topics Discussed in Reddit
 
 ### Overview
-This dataset contains Reddit threads and associated comments that mention our five selected K-dramas: *Mask Girl*, *True Beauty*, *My ID Is Gangnam Beauty*, *Birth of a Beauty*, and *Boys Over Flowers*.
+This dataset contains Reddit threads and associated comments that mention our five selected K-dramas: *Mask Girl*, *True Beauty*, *My ID Is Gangnam Beauty*, *Birth of a Beauty*, and *Boys Over Flowers*. We conduct topic modeling here to identify the themes discussed on Reddit in general surrounding these K-dramas and then narrow down to topics related to our research questions. 
 
 ### Data Collection
 
@@ -10,3 +10,5 @@ This dataset contains Reddit threads and associated comments that mention our fi
 3. Used the thread ids to query the submissions and comments tables in the kdrama_reddit.duckdb database using given code.
 4. Extracted the thread submissions and comments and exported into JSONL files.
 5. Consolidated the exported files into a single DataFrame and saved the master dataset as a CSV file.
+6. Conducted topic modeling via LDA to find themes across all documents.
+7. Conducted semantic analysis by BERTopic
