@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K-Drama Character & Theme IRR Coder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .post-body { font-size: 15.5px; line-height: 1.68; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#f8fafc] text-[#0f172a] antialiased">
+
+  <!-- Sticky Top Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[960px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 flex-wrap">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+          K-Drama IRR Coder
+        </h1>
+
+        <div class="flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-xl border border-slate-200">
+          <button id="prev-btn" type="button" title="Previous Post (Left Arrow)"
+            class="p-1.5 rounded-lg text-slate-700 hover:bg-white disabled:opacity-35 disabled:pointer-events-none transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <span id="progress-label" class="text-xs sm:text-sm font-semibold text-slate-800 px-1.5 min-w-[105px] text-center">
+            Post 1 of 1
+          </span>
+          <button id="next-btn" type="button" title="Next Post (Right Arrow)"
+            class="p-1.5 rounded-lg text-slate-700 hover:bg-white disabled:opacity-35 disabled:pointer-events-none transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <span id="completed-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+          0 / 1 coded
+        </span>
+      </div>
+
+      <!-- Team Selector + Coder ID + Filter + Load/Export -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <select id="team-select" aria-label="Select Project Team"
+          class="px-2.5 py-1.5 text-xs sm:text-sm font-semibold rounded-xl border border-indigo-200 bg-indigo-50/70 text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="default">Select Team...</option>
+          <option value="project3_male_success">Team 3: Male Success</option>
+          <option value="project4_women_tropes">Team 4: Women Tropes</option>
+          <option value="project5_feminism">Team 5: Feminism</option>
+          <option value="project6_beauty_standards">Team 6: Beauty Standards</option>
+        </select>
+
+        <input id="coder-id-input" type="text" placeholder="Your Name / Initials"
+          class="w-36 sm:w-40 px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+
+        <select id="slice-filter" aria-label="Filter posts"
+          class="px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="ALL">All (1)</option>
+          <option value="UNREVIEWED">Uncoded (1)</option>
+          <option value="CODED">Coded (0)</option>
+        </select>
+
+        <label id="load-csv-btn" for="csv-input"
+          class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition">
+          <span>Load CSV</span>
+          <input id="csv-input" type="file" accept=".csv,text/csv" class="hidden" />
+        </label>
+
+        <button id="export-csv-btn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition">
+          <span>Export Coded CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sample Mode Banner -->
+  <div id="sample-banner" class="bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs sm:text-sm text-amber-900">
+    Demo Mode — select your team or drag &amp; drop your assigned CSV (e.g. <code class="font-mono-code font-semibold bg-amber-100 px-1.5 py-0.5 rounded">project3_male_success_coder1_60.csv</code>) anywhere to begin.
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-16 right-4 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg">
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- Main Single-Post Reader -->
+  <main class="flex-1 w-full max-w-[880px] mx-auto px-4 sm:px-6 pt-6 pb-48">
+    <div id="post-card" class="space-y-5"></div>
+  </main>
+
+  <!-- Sticky Dual-Question Decision Footer -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 shadow-lg">
+    <div class="max-w-[880px] mx-auto px-4 sm:px-6 py-3 space-y-2.5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Question 1 -->
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between gap-2">
+          <div id="q1-prompt" class="text-xs font-bold text-slate-800">
+            Q1: Discusses fictional character or character trope?
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="q1-yes" type="button" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1.5">
+              <kbd class="px-1.5 py-0.5 text-[10px] rounded bg-black/10 font-mono-code">1</kbd>
+              <span>Yes (1)</span>
+            </button>
+            <button id="q1-no" type="button" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1.5">
+              <kbd class="px-1.5 py-0.5 text-[10px] rounded bg-black/10 font-mono-code">2</kbd>
+              <span>No (0)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Question 2 -->
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between gap-2">
+          <div id="q2-prompt" class="text-xs font-bold text-slate-800">
+            Q2: Project theme present?
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="q2-yes" type="button" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1.5">
+              <kbd class="px-1.5 py-0.5 text-[10px] rounded bg-black/10 font-mono-code">3</kbd>
+              <span>Yes (1)</span>
+            </button>
+            <button id="q2-no" type="button" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1.5">
+              <kbd class="px-1.5 py-0.5 text-[10px] rounded bg-black/10 font-mono-code">4</kbd>
+              <span>No (0)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Optional Note + Auto-advance -->
+      <div class="flex items-center justify-between gap-3">
+        <input id="note-input" type="text" placeholder="Optional note (e.g., actor-only gossip, ambiguous pronoun)..."
+          class="flex-1 px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 whitespace-nowrap cursor-pointer select-none">
+          <input id="auto-advance-chk" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>Auto-advance when both answered</span>
+        </label>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. PROJECT RUBRICS (TEAM 3 TO TEAM 6)
+    // =========================================================================
+    const PROJECT_CONFIGS = {
+      project3_male_success: {
+        title: "Team 3: Traditionally Successful Male Characters",
+        q1: "Q1: Discusses a fictional male character OR male character trope? (Exclude real-life actor gossip)",
+        q2: "Q2: Mentions wealth, chaebol/CEO status, or career/financial success?"
+      },
+      project4_women_tropes: {
+        title: "Team 4: Women Character Tropes (Cinderella to Amazon)",
+        q1: "Q1: Discusses a fictional female character OR female character trope? (Exclude real-life actress gossip)",
+        q2: "Q2: Mentions Cinderella/poor-to-rich romance OR strong/independent/badass woman tropes?"
+      },
+      project5_feminism: {
+        title: "Team 5: Feminist Themes & Gender Roles",
+        q1: "Q1: Discusses any fictional character or character trope (male or female)?",
+        q2: "Q2: Discusses feminism, patriarchy, sexism, double standards, or gender roles?"
+      },
+      project6_beauty_standards: {
+        title: "Team 6: Beauty Standards & Physical Appearance",
+        q1: "Q1: Discusses any fictional character or character trope (male or female)?",
+        q2: "Q2: Discusses beauty standards, plastic surgery, body image/weight, or visual expectations?"
+      },
+      default: {
+        title: "K-Drama Character & Theme IRR Coding",
+        q1: "Q1: Discusses a fictional character or character trope?",
+        q2: "Q2: Project-specific theme is present?"
+      }
+    };
+
+    const SAMPLE_ROWS = [
+      {
+        doc_id: "sample_01",
+        block: "A",
+        assigned_slot: "coder1",
+        subreddit: "kdramarecommends",
+        doc_type: "submission",
+        team: "project3_male_success",
+        context_block: "SUBMISSION TITLE: Looking for a kdrama with a rich/clingy ML and not so rich FL",
+        target_text: "Looking for a kdrama with a rich/clingy ML and not so rich FL. Some shows I've watched which are somewhat similar are What's Wrong with Secretary Kim and Strong Woman Do Bong Soon. Thanks!!"
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & PER-PACKET LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_PREFIX = "kdrama_char_irr_v2_";
+    const CODER_KEY = "kdrama_char_irr_coder_name";
+
+    let state = {
+      allRows: [],
+      filteredRows: [],
+      currentIndex: 0,
+      filterMode: "ALL",
+      teamKey: "default",
+      packetNamespace: "sample",
+      loadedFilename: "sample.csv",
+      isSampleMode: true,
+      codes: {}
+    };
+
+    function getStorageKey() {
+      return STORAGE_PREFIX + state.packetNamespace;
+    }
+
+    function loadCodes() {
+      try { return JSON.parse(localStorage.getItem(getStorageKey()) || "{}"); }
+      catch { return {}; }
+    }
+
+    function saveCodes() {
+      try { localStorage.setItem(getStorageKey(), JSON.stringify(state.codes)); }
+      catch (e) { console.warn(e); }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function detectTeam(rows, filename) {
+      const colTeam = String(rows[0]?.team || "").trim();
+      if (PROJECT_CONFIGS[colTeam]) return colTeam;
+      const lower = filename.toLowerCase();
+      for (const k of Object.keys(PROJECT_CONFIGS)) {
+        if (k !== "default" && lower.includes(k)) return k;
+      }
+      const m = lower.match(/team[_-]?([3-6])|project[_-]?([3-6])/);
+      if (m) {
+        const num = m[1] || m[2];
+        const map = { "3": "project3_male_success", "4": "project4_women_tropes", "5": "project5_feminism", "6": "project6_beauty_standards" };
+        if (map[num]) return map[num];
+      }
+      return "default";
+    }
+
+    function applyTeamRubric(teamKey) {
+      state.teamKey = PROJECT_CONFIGS[teamKey] ? teamKey : "default";
+      document.getElementById("team-select").value = state.teamKey;
+      const cfg = PROJECT_CONFIGS[state.teamKey];
+      document.getElementById("q1-prompt").textContent = cfg.q1;
+      document.getElementById("q2-prompt").textContent = cfg.q2;
+    }
+
+    function setDataset(rawRows, filename, isSample = false) {
+      const valid = rawRows
+        .map(r => ({
+          ...r,
+          doc_id: String(r.doc_id || "").trim(),
+          block: String(r.block || "").trim(),
+          assigned_slot: String(r.assigned_slot || "").trim(),
+          subreddit: String(r.subreddit || "").trim(),
+          doc_type: String(r.doc_type || "").trim(),
+          context_block: String(r.context_block || "").trim(),
+          target_text: String(r.target_text || "").trim(),
+          team: String(r.team || "").trim()
+        }))
+        .filter(r => r.doc_id.length > 0);
+
+      if (!valid.length) {
+        showToast("No valid rows found in CSV.");
+        return;
+      }
+
+      const detectedTeam = detectTeam(valid, filename);
+      const slot = valid[0].assigned_slot || filename.replace(/[^a-zA-Z0-9_-]/g, "_");
+      state.packetNamespace = isSample ? "sample" : `${detectedTeam}_${slot}`;
+      state.codes = loadCodes();
+
+      // Restore existing codes if reloading an already-exported CSV
+      valid.forEach(r => {
+        if (!state.codes[r.doc_id] && (r.q1_char_or_trope !== undefined || r.q2_project_theme !== undefined)) {
+          const q1 = String(r.q1_char_or_trope ?? "").trim();
+          const q2 = String(r.q2_project_theme ?? "").trim();
+          if (q1 !== "" || q2 !== "") {
+            state.codes[r.doc_id] = {
+              q1: q1 === "" ? null : Number(q1),
+              q2: q2 === "" ? null : Number(q2),
+              note: String(r.coder_note || "").trim()
+            };
+          }
+        }
+      });
+
+      state.allRows = valid;
+      state.loadedFilename = filename;
+      state.isSampleMode = isSample;
+      state.filterMode = "ALL";
+      state.currentIndex = 0;
+
+      applyTeamRubric(detectedTeam);
+
+      const banner = document.getElementById("sample-banner");
+      if (isSample) banner.classList.remove("hidden");
+      else {
+        banner.classList.add("hidden");
+        const cfg = PROJECT_CONFIGS[state.teamKey];
+        const slotTag = valid[0].assigned_slot ? ` (${valid[0].assigned_slot})` : "";
+        showToast(`Loaded ${valid.length} posts — ${cfg.title}${slotTag}`);
+      }
+
+      updateCounts();
+      applyFilter(true);
+    }
+
+    function isRowComplete(docId) {
+      const c = state.codes[docId];
+      return c && (c.q1 === 0 || c.q1 === 1) && (c.q2 === 0 || c.q2 === 1);
+    }
+
+    function updateCounts() {
+      const total = state.allRows.length;
+      const done = state.allRows.filter(r => isRowComplete(r.doc_id)).length;
+      const uncoded = total - done;
+
+      document.getElementById("completed-badge").textContent = `${done} / ${total} coded`;
+      const sel = document.getElementById("slice-filter");
+      sel.innerHTML = `
+        <option value="ALL">All (${total})</option>
+        <option value="UNREVIEWED">Uncoded (${uncoded})</option>
+        <option value="CODED">Coded (${done})</option>
+      `;
+      sel.value = state.filterMode;
+    }
+
+    function applyFilter(resetIdx = false) {
+      if (state.filterMode === "UNREVIEWED") {
+        state.filteredRows = state.allRows.filter(r => !isRowComplete(r.doc_id));
+      } else if (state.filterMode === "CODED") {
+        state.filteredRows = state.allRows.filter(r => isRowComplete(r.doc_id));
+      } else {
+        state.filteredRows = state.allRows;
+      }
+
+      if (resetIdx) state.currentIndex = 0;
+      else if (state.currentIndex >= state.filteredRows.length) {
+        state.currentIndex = Math.max(0, state.filteredRows.length - 1);
+      }
+      renderCurrent();
+    }
+
+    function parseContextSections(ctx) {
+      if (!ctx) return [];
+      const lines = ctx.split(/\n+/);
+      const blocks = [];
+      for (const line of lines) {
+        const m = line.match(/^(THREAD TITLE|SUBMISSION TITLE|THREAD POST EXCERPT|PARENT COMMENT \(-2\)|PARENT COMMENT \(-1\)):\s*([\s\S]*)$/);
+        if (m) blocks.push({ label: m[1], text: m[2] });
+        else if (blocks.length) blocks[blocks.length - 1].text += "\n" + line;
+        else blocks.push({ label: "CONTEXT", text: line });
+      }
+      return blocks;
+    }
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderCurrent() {
+      const total = state.filteredRows.length;
+      document.getElementById("prev-btn").disabled = total === 0 || state.currentIndex <= 0;
+      document.getElementById("next-btn").disabled = total === 0 || state.currentIndex >= total - 1;
+      document.getElementById("progress-label").textContent = total === 0 ? "0 of 0" : `Post ${state.currentIndex + 1} of ${total}`;
+
+      const container = document.getElementById("post-card");
+      if (!total) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+            <p class="text-base font-semibold text-slate-800">No posts in this view</p>
+            <p class="text-sm text-slate-500">Switch the filter dropdown above back to <strong>All</strong>, or click <strong>Export Coded CSV</strong> when finished.</p>
+          </div>`;
+        updateButtons(null);
+        return;
+      }
+
+      const row = state.filteredRows[state.currentIndex];
+      const cfg = PROJECT_CONFIGS[state.teamKey] || PROJECT_CONFIGS.default;
+      const saved = state.codes[row.doc_id] || { q1: null, q2: null, note: "" };
+      const complete = isRowComplete(row.doc_id);
+      const ctxBlocks = parseContextSections(row.context_block);
+
+      const packetTag = [row.assigned_slot, row.block ? `Block ${row.block}` : ""].filter(Boolean).join(" · ");
+
+      container.innerHTML = `
+        <!-- Thread Context Card -->
+        <section class="bg-slate-100/90 rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs flex-wrap">
+              <span class="font-bold uppercase tracking-wider text-indigo-700">${escapeHtml(cfg.title)}</span>
+              ${packetTag ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono-code text-[11px] font-semibold">${escapeHtml(packetTag)}</span>` : ""}
+              <span class="text-slate-400">·</span>
+              <span class="font-semibold text-slate-700">r/${escapeHtml(row.subreddit)}</span>
+              <span class="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono-code text-[11px] text-slate-600">${escapeHtml(row.doc_type)} · ${escapeHtml(row.doc_id)}</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${complete ? "bg-emerald-100 text-emerald-800 border border-emerald-200" : "bg-white text-slate-600 border border-slate-200"}">
+              ${complete ? "✓ Coded" : "Pending"}
+            </span>
+          </div>
+
+          <div class="space-y-2">
+            ${ctxBlocks.map(b => `
+              <div class="bg-white/85 rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">${escapeHtml(b.label)}</div>
+                <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line break-words">${escapeHtml(b.text)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+
+        <!-- Target Post/Comment Card -->
+        <section class="bg-white rounded-2xl border-2 border-indigo-200 p-5 sm:p-6 shadow-2xs space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-indigo-700">
+            Target ${escapeHtml(row.doc_type)} to Code
+          </div>
+          <div class="post-body text-slate-900 whitespace-pre-line break-words">${escapeHtml(row.target_text)}</div>
+        </section>
+      `;
+
+      updateButtons(row);
+    }
+
+    function updateButtons(row) {
+      const saved = row ? (state.codes[row.doc_id] || { q1: null, q2: null, note: "" }) : { q1: null, q2: null, note: "" };
+      document.getElementById("note-input").value = saved.note || "";
+      document.getElementById("note-input").disabled = !row;
+
+      const styleBtn = (id, active, isYes) => {
+        const el = document.getElementById(id);
+        el.disabled = !row;
+        if (active) {
+          el.className = isYes
+            ? "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+            : "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-rose-600 text-white border-rose-600 shadow-2xs";
+        } else {
+          el.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-white text-slate-800 border-slate-300 hover:bg-slate-100";
+        }
+      };
+
+      styleBtn("q1-yes", saved.q1 === 1, true);
+      styleBtn("q1-no", saved.q1 === 0, false);
+      styleBtn("q2-yes", saved.q2 === 1, true);
+      styleBtn("q2-no", saved.q2 === 0, false);
+    }
+
+    function setAnswer(questionKey, val) {
+      if (!state.filteredRows.length) return;
+      const row = state.filteredRows[state.currentIndex];
+      const prev = state.codes[row.doc_id] || { q1: null, q2: null, note: "" };
+      const updated = { ...prev, [questionKey]: prev[questionKey] === val ? null : val };
+      state.codes[row.doc_id] = updated;
+      saveCodes();
+      updateCounts();
+
+      const bothDone = (updated.q1 === 0 || updated.q1 === 1) && (updated.q2 === 0 || updated.q2 === 1);
+      const autoAdv = document.getElementById("auto-advance-chk").checked;
+
+      if (bothDone && autoAdv) {
+        if (state.filterMode === "UNREVIEWED") {
+          applyFilter(false);
+          return;
+        }
+        const nextUncoded = state.filteredRows.findIndex((r, i) => i > state.currentIndex && !isRowComplete(r.doc_id));
+        if (nextUncoded !== -1) state.currentIndex = nextUncoded;
+        else if (state.currentIndex < state.filteredRows.length - 1) state.currentIndex += 1;
+      }
+      renderCurrent();
+    }
+
+    function exportCsv() {
+      if (state.teamKey === "default") {
+        showToast("Please select your Team (Team 3 to 6) in the top bar before exporting.");
+        document.getElementById("team-select").focus();
+        return;
+      }
+      const coderName = document.getElementById("coder-id-input").value.trim();
+      if (!coderName) {
+        showToast("Please enter your Name / Initials in the top bar before exporting.");
+        document.getElementById("coder-id-input").focus();
+        return;
+      }
+
+      const outRows = state.allRows.map(r => {
+        const c = state.codes[r.doc_id] || { q1: "", q2: "", note: "" };
+        return {
+          doc_id: r.doc_id,
+          team: state.teamKey,
+          assigned_slot: r.assigned_slot || "",
+          block: r.block || "",
+          coder_id: coderName,
+          q1_char_or_trope: c.q1 === null ? "" : c.q1,
+          q2_project_theme: c.q2 === null ? "" : c.q2,
+          coder_note: c.note || ""
+        };
+      });
+
+      const csv = Papa.unparse(outRows);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeCoder = coderName.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const safeFile = state.loadedFilename.replace(/[^a-zA-Z0-9._-]/g, "_");
+      a.href = url;
+      a.download = `coded_${state.teamKey}_${safeCoder}_${safeFile}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported coded_${state.teamKey}_${safeCoder}_${safeFile}`);
+    }
+
+    // Event Wiring
+    const coderInput = document.getElementById("coder-id-input");
+    coderInput.value = localStorage.getItem(CODER_KEY) || "";
+    coderInput.addEventListener("input", e => localStorage.setItem(CODER_KEY, e.target.value));
+
+    document.getElementById("team-select").addEventListener("change", e => {
+      applyTeamRubric(e.target.value);
+      renderCurrent();
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      if (state.currentIndex > 0) { state.currentIndex--; renderCurrent(); }
+    });
+    document.getElementById("next-btn").addEventListener("click", () => {
+      if (state.currentIndex < state.filteredRows.length - 1) { state.currentIndex++; renderCurrent(); }
+    });
+    document.getElementById("slice-filter").addEventListener("change", e => {
+      state.filterMode = e.target.value;
+      applyFilter(true);
+    });
+    document.getElementById("csv-input").addEventListener("change", e => {
+      const f = e.target.files[0];
+      if (f) Papa.parse(f, { header: true, skipEmptyLines: true, complete: res => setDataset(res.data, f.name, false) });
+    });
+    document.getElementById("export-csv-btn").addEventListener("click", exportCsv);
+
+    window.addEventListener("dragover", e => e.preventDefault());
+    window.addEventListener("drop", e => {
+      e.preventDefault();
+      const f = e.dataTransfer?.files?.[0];
+      if (f) Papa.parse(f, { header: true, skipEmptyLines: true, complete: res => setDataset(res.data, f.name, false) });
+    });
+
+    document.getElementById("q1-yes").addEventListener("click", () => setAnswer("q1", 1));
+    document.getElementById("q1-no").addEventListener("click", () => setAnswer("q1", 0));
+    document.getElementById("q2-yes").addEventListener("click", () => setAnswer("q2", 1));
+    document.getElementById("q2-no").addEventListener("click", () => setAnswer("q2", 0));
+
+    document.getElementById("note-input").addEventListener("input", e => {
+      if (!state.filteredRows.length) return;
+      const row = state.filteredRows[state.currentIndex];
+      const prev = state.codes[row.doc_id] || { q1: null, q2: null, note: "" };
+      state.codes[row.doc_id] = { ...prev, note: e.target.value };
+      saveCodes();
+    });
+
+    window.addEventListener("keydown", e => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft" && state.currentIndex > 0) { e.preventDefault(); state.currentIndex--; renderCurrent(); }
+      else if (e.key === "ArrowRight" && state.currentIndex < state.filteredRows.length - 1) { e.preventDefault(); state.currentIndex++; renderCurrent(); }
+      else if (e.key === "1") setAnswer("q1", 1);
+      else if (e.key === "2") setAnswer("q1", 0);
+      else if (e.key === "3") setAnswer("q2", 1);
+      else if (e.key === "4") setAnswer("q2", 0);
+    });
+
+    setDataset(SAMPLE_ROWS, "sample.csv", true);
+  </script>
+</body>
+</html>
