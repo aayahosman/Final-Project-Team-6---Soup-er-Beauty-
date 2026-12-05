@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS315 K-Drama Multi-Label Dataset Explorer</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --male-bg: #dbeafe;
+      --male-text: #1e40af;
+      --female-bg: #fce7f3;
+      --female-text: #9d174d;
+      --theme-bg: #dcfce7;
+      --theme-text: #166534;
+      --show-bg: #fef3c7;
+      --show-text: #92400e;
+      --warn-bg: #fee2e2;
+      --warn-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header .sub { font-size: 0.82rem; color: #94a3b8; }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn:hover { opacity: 0.92; }
+
+    .container {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 20px;
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    /* Sidebar Filters */
+    .sidebar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      height: fit-content;
+      position: sticky;
+      top: 78px;
+    }
+    .filter-group { margin-bottom: 14px; }
+    .filter-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .filter-group input, .filter-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: #fff;
+    }
+    .stats-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.83rem;
+      margin-bottom: 14px;
+    }
+    .stats-box div { display: flex; justify-content: space-between; margin: 3px 0; }
+
+    /* Dropzone */
+    #dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      background: #fff;
+      padding: 48px 24px;
+      text-align: center;
+      margin-bottom: 20px;
+      cursor: pointer;
+    }
+    #dropzone.dragover { border-color: var(--primary); background: var(--primary-light); }
+
+    /* Cards */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .card.flagged { border-left: 4px solid #dc2626; }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .pill-sub { background: #e2e8f0; color: #1e293b; }
+    .pill-show { background: var(--show-bg); color: var(--show-text); }
+    .pill-male { background: var(--male-bg); color: var(--male-text); }
+    .pill-female { background: var(--female-bg); color: var(--female-text); }
+    .pill-theme { background: var(--theme-bg); color: var(--theme-text); }
+    .pill-actor { background: var(--warn-bg); color: var(--warn-text); }
+
+    details.context-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+    }
+    details.context-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #334155;
+    }
+    details.context-box pre {
+      white-space: pre-wrap;
+      font-family: inherit;
+      margin: 8px 0 0 0;
+      color: #475569;
+    }
+    .target-text {
+      font-size: 0.96rem;
+      white-space: pre-wrap;
+      background: #fff;
+      padding: 10px 12px;
+      border-left: 3px solid var(--primary);
+      margin-bottom: 12px;
+    }
+    .labels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .label-section h4 {
+      margin: 0 0 6px 0;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .tag-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .audit-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .audit-bar input {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.83rem;
+    }
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>CS315 K-Drama Multi-Label Explorer</h1>
+    <div class="sub">Inspect LLM character, trope, show, and thematic annotations with thread context</div>
+  </div>
+  <div class="header-actions">
+    <input type="file" id="fileInput" accept=".json,.jsonl" style="display:none" />
+    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">Load JSON / JSONL</button>
+    <button class="btn" onclick="exportAuditCSV()">Export Audit Flags (CSV)</button>
+  </div>
+</header>
+
+<div class="container">
+  <aside class="sidebar">
+    <div class="stats-box" id="statsBox">
+      <div><span>Loaded Rows:</span><strong id="statTotal">0</strong></div>
+      <div><span>Matching Filter:</span><strong id="statFiltered">0</strong></div>
+      <div><span>Flagged by You:</span><strong id="statFlagged">0</strong></div>
+    </div>
+
+    <div class="filter-group">
+      <label>Keyword Search (Text / Character / Show)</label>
+      <input type="text" id="fSearch" placeholder="e.g., chaebol, Do-san, toxic..." oninput="applyFilters()" />
+    </div>
+
+    <div class="filter-group">
+      <label>Subreddit</label>
+      <select id="fSubreddit" onchange="applyFilters()">
+        <option value="">All Subreddits</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>Show Name</label>
+      <select id="fShow" onchange="applyFilters()">
+        <option value="">All Shows</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>Thematic Tag (Project Team)</label>
+      <select id="fTheme" onchange="applyFilters()">
+        <option value="">All Thematic Tags</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>Gender / Character Presence</label>
+      <select id="fGender" onchange="applyFilters()">
+        <option value="">Any</option>
+        <option value="both">Both Male & Female</option>
+        <option value="male">Has Male Mention</option>
+        <option value="female">Has Female Mention</option>
+        <option value="none">No Character Mention (Negative)</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>Year</label>
+      <select id="fYear" onchange="applyFilters()">
+        <option value="">All Years</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>Audit Status</label>
+      <select id="fAudit" onchange="applyFilters()">
+        <option value="">All Rows</option>
+        <option value="flagged">Only Flagged / Annotated</option>
+      </select>
+    </div>
+
+    <button class="btn" style="width:100%" onclick="resetFilters()">Reset All Filters</button>
+  </aside>
+
+  <main>
+    <div id="dropzone" onclick="document.getElementById('fileInput').click()">
+      <h3>Drop <code>labeled_viewer_sample.json</code> here (or click to browse)</h3>
+      <p style="color:#64748b; font-size:0.9rem;">Supports JSON arrays or JSONL exported from <code>ckpt_shard_*.parquet</code>. Everything runs locally in your browser.</p>
+    </div>
+
+    <div class="toolbar" id="toolbar" style="display:none;">
+      <div id="pageInfo" style="font-size:0.9rem; font-weight:600;"></div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <label style="font-size:0.83rem; color:var(--muted);">Per page:</label>
+        <select id="pageSize" onchange="page=1; renderPage()" style="padding:5px; border-radius:6px; border:1px solid var(--border);">
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="cardsContainer"></div>
+
+    <div class="pagination" id="pagination" style="display:none;">
+      <button class="btn" onclick="changePage(-1)">← Previous</button>
+      <span id="pageIndicator" style="font-size:0.9rem; font-weight:600;"></span>
+      <button class="btn" onclick="changePage(1)">Next →</button>
+    </div>
+  </main>
+</div>
+
+<script>
+let allRows = [];
+let filteredRows = [];
+let page = 1;
+const auditState = {}; // doc_id -> { flagged: bool, note: string }
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) loadFile(e.target.files[0]);
+});
+
+function parseArrayField(val) {
+  if (Array.isArray(val)) return val;
+  if (!val || val === '[]') return [];
+  if (typeof val === 'string') {
+    try { return JSON.parse(val); } catch (e) {}
+    return val.replace(/^\[|\]$/g, '').split(',').map(s => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+  }
+  return [];
+}
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const raw = ev.target.result
+      .trim()
+      .replace(/:\s*NaN\b/g, ': null')
+      .replace(/:\s*-?Infinity\b/g, ': null');
+
+    let parsed = [];
+    if (raw.startsWith('[')) {
+      parsed = JSON.parse(raw);
+    } else {
+      parsed = raw.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
+    }
+
+    allRows = parsed.map((r, idx) => {
+      const maleMentions = parseArrayField(r.male_mentions_json);
+      const femaleMentions = parseArrayField(r.female_mentions_json);
+      const themes = parseArrayField(r.thematic_tags);
+      const shows = Array.from(new Set([
+        ...parseArrayField(r.male_show_names),
+        ...parseArrayField(r.female_show_names),
+        ...maleMentions.map(m => m.show_name).filter(Boolean),
+        ...femaleMentions.map(m => m.show_name).filter(Boolean),
+      ]));
+      const year = r.year || (r.created_utc ? new Date(r.created_utc * 1000).getUTCFullYear() : '');
+
+      return {
+        ...r,
+        _id: r.doc_id || `row_${idx}`,
+        _year: String(year),
+        _maleMentions: maleMentions,
+        _femaleMentions: femaleMentions,
+        _themes: themes,
+        _shows: shows,
+        _hasMale: Boolean(r.has_male ?? r.discusses_male_character_or_trope ?? maleMentions.length > 0),
+        _hasFemale: Boolean(r.has_female ?? r.discusses_female_character_or_trope ?? femaleMentions.length > 0),
+      };
+    });
+
+    populateDropdowns();
+    dropzone.style.display = 'none';
+    document.getElementById('toolbar').style.display = 'flex';
+    document.getElementById('pagination').style.display = 'flex';
+    applyFilters();
+  };
+  reader.readAsText(file);
+}
+
+function populateDropdowns() {
+  const subs = new Set(), shows = new Set(), themes = new Set(), years = new Set();
+  allRows.forEach(r => {
+    if (r.subreddit) subs.add(r.subreddit);
+    if (r._year) years.add(r._year);
+    r._shows.forEach(s => shows.add(s));
+    r._themes.forEach(t => themes.add(t));
+  });
+
+  fillSelect('fSubreddit', Array.from(subs).sort(), 'All Subreddits');
+  fillSelect('fShow', Array.from(shows).sort(), 'All Shows');
+  fillSelect('fTheme', Array.from(themes).sort(), 'All Thematic Tags');
+  fillSelect('fYear', Array.from(years).sort().reverse(), 'All Years');
+}
+
+function fillSelect(id, items, defaultLabel) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = `<option value="">${defaultLabel}</option>` +
+    items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+}
+
+function applyFilters() {
+  const q = document.getElementById('fSearch').value.trim().toLowerCase();
+  const sub = document.getElementById('fSubreddit').value;
+  const show = document.getElementById('fShow').value;
+  const theme = document.getElementById('fTheme').value;
+  const gender = document.getElementById('fGender').value;
+  const year = document.getElementById('fYear').value;
+  const audit = document.getElementById('fAudit').value;
+
+  filteredRows = allRows.filter(r => {
+    if (sub && r.subreddit !== sub) return false;
+    if (year && r._year !== year) return false;
+    if (show && !r._shows.includes(show)) return false;
+    if (theme && !r._themes.includes(theme)) return false;
+    if (gender === 'both' && !(r._hasMale && r._hasFemale)) return false;
+    if (gender === 'male' && !r._hasMale) return false;
+    if (gender === 'female' && !r._hasFemale) return false;
+    if (gender === 'none' && (r._hasMale || r._hasFemale)) return false;
+    if (audit === 'flagged' && !(auditState[r._id]?.flagged || auditState[r._id]?.note)) return false;
+
+    if (q) {
+      const hay = [
+        r.target_text,
+        r.context_block,
+        ...r._shows,
+        ...r._themes,
+        ...r._maleMentions.map(m => m.character_or_trope_label),
+        ...r._femaleMentions.map(m => m.character_or_trope_label),
+      ].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  page = 1;
+  updateStats();
+  renderPage();
+}
+
+function resetFilters() {
+  ['fSearch', 'fSubreddit', 'fShow', 'fTheme', 'fGender', 'fYear', 'fAudit'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  applyFilters();
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = allRows.length.toLocaleString();
+  document.getElementById('statFiltered').textContent = filteredRows.length.toLocaleString();
+  const flaggedCount = Object.values(auditState).filter(v => v.flagged || (v.note && v.note.trim())).length;
+  document.getElementById('statFlagged').textContent = flaggedCount.toLocaleString();
+}
+
+function renderMentionPills(mentions, cls) {
+  if (!mentions || mentions.length === 0) return '<span style="color:#94a3b8; font-size:0.82rem;">None</span>';
+  return mentions.map(m => {
+    const label = escapeHtml(m.character_or_trope_label || 'Unknown');
+    const type = escapeHtml(m.mention_type || '');
+    const show = m.show_name ? ` • ${escapeHtml(m.show_name)}` : '';
+    const actorBadge = m.is_actor_only ? ' <span class="pill pill-actor">actor_only</span>' : '';
+    return `<span class="pill ${cls}" title="type: ${type}">${label} <small style="opacity:0.75">(${type}${show})</small></span>${actorBadge}`;
+  }).join('');
+}
+
+function renderPage() {
+  const perPage = parseInt(document.getElementById('pageSize').value, 10);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / perPage));
+  if (page > totalPages) page = totalPages;
+
+  const start = (page - 1) * perPage;
+  const slice = filteredRows.slice(start, start + perPage);
+
+  document.getElementById('pageInfo').textContent =
+    `Showing ${filteredRows.length ? start + 1 : 0}–${Math.min(start + perPage, filteredRows.length)} of ${filteredRows.length.toLocaleString()} items`;
+  document.getElementById('pageIndicator').textContent = `Page ${page} of ${totalPages}`;
+
+  const container = document.getElementById('cardsContainer');
+  container.innerHTML = slice.map(r => {
+    const st = auditState[r._id] || { flagged: false, note: '' };
+    const showPills = r._shows.length
+      ? r._shows.map(s => `<span class="pill pill-show">📺 ${escapeHtml(s)}</span>`).join('')
+      : '';
+    const themePills = r._themes.length
+      ? r._themes.map(t => `<span class="pill pill-theme">🏷️ ${escapeHtml(t)}</span>`).join('')
+      : '<span style="color:#94a3b8; font-size:0.82rem;">None</span>';
+
+    return `
+      <div class="card ${st.flagged ? 'flagged' : ''}" id="card_${escapeHtml(r._id)}">
+        <div class="card-meta">
+          <span class="pill pill-sub">r/${escapeHtml(r.subreddit || '')}</span>
+          <span><strong>${escapeHtml(r.doc_type || 'item')}</strong> • ID: <code>${escapeHtml(r._id)}</code></span>
+          <span>Year: <strong>${escapeHtml(r._year)}</strong></span>
+          <span>Score: <strong>${r.score ?? 0}</strong></span>
+          ${showPills}
+        </div>
+
+        ${r.context_block ? `
+          <details class="context-box">
+            <summary>Show Thread & Parent Context</summary>
+            <pre>${escapeHtml(r.context_block)}</pre>
+          </details>
+        ` : ''}
+
+        <div class="target-text">${escapeHtml(r.target_text || '')}</div>
+
+        <div class="labels-grid">
+          <div class="label-section">
+            <h4>Male Characters / Tropes</h4>
+            <div class="tag-wrap">${renderMentionPills(r._maleMentions, 'pill-male')}</div>
+          </div>
+          <div class="label-section">
+            <h4>Female Characters / Tropes</h4>
+            <div class="tag-wrap">${renderMentionPills(r._femaleMentions, 'pill-female')}</div>
+          </div>
+          <div class="label-section">
+            <h4>Thematic Tags</h4>
+            <div class="tag-wrap">${themePills}</div>
+          </div>
+        </div>
+
+        <div class="audit-bar">
+          <button class="btn" style="${st.flagged ? 'background:#fee2e2; color:#991b1b; border-color:#fca5a5;' : ''}"
+            onclick="toggleFlag('${escapeHtml(r._id)}')">
+            ${st.flagged ? '🚩 Flagged' : '🏳️ Flag Edge Case'}
+          </button>
+          <input type="text" placeholder="Add qualitative coding note for this post..."
+            value="${escapeHtml(st.note)}"
+            oninput="updateNote('${escapeHtml(r._id)}', this.value)" />
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleFlag(id) {
+  if (!auditState[id]) auditState[id] = { flagged: false, note: '' };
+  auditState[id].flagged = !auditState[id].flagged;
+  updateStats();
+  renderPage();
+}
+
+function updateNote(id, val) {
+  if (!auditState[id]) auditState[id] = { flagged: false, note: '' };
+  auditState[id].note = val;
+  updateStats();
+}
+
+function changePage(delta) {
+  const perPage = parseInt(document.getElementById('pageSize').value, 10);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / perPage));
+  page = Math.min(totalPages, Math.max(1, page + delta));
+  renderPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function exportAuditCSV() {
+  const rows = [['doc_id', 'subreddit', 'year', 'shows', 'thematic_tags', 'flagged', 'note', 'target_text']];
+  allRows.forEach(r => {
+    const st = auditState[r._id];
+    if (st && (st.flagged || (st.note && st.note.trim()))) {
+      rows.push([
+        r._id,
+        r.subreddit || '',
+        r._year,
+        r._shows.join('; '),
+        r._themes.join('; '),
+        st.flagged ? 'TRUE' : 'FALSE',
+        st.note || '',
+        (r.target_text || '').replace(/\s+/g, ' ').slice(0, 300),
+      ]);
+    }
+  });
+  if (rows.length === 1) {
+    alert('No flagged posts or notes to export yet.');
+    return;
+  }
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cs315_qualitative_audit_notes.csv';
+  a.click();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>
