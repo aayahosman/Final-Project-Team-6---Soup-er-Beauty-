@@ -14,7 +14,7 @@ def _truthy(val) -> bool:
 def render_dataset1_tab():
     st.header("📊 Longitudinal Cross-Era Analysis & LDA vs. Qwen Validation (n = 4,500)")
     st.caption("Stratified random sample across three K-Drama eras (1,500 comments per era) — Dataset 1 (Reddit).")
-    qwen_4500_path = Path("dataset1_reddit/pure_qwen_output_4500.csv")
+    qwen_4500_path = Path("results/pure_qwen_output_4500.csv")
     if qwen_4500_path.exists():
         q4500 = pd.read_csv(qwen_4500_path)
         eras_order = ["Era 1 (2009-2015)", "Era 2 (2016-2020)", "Era 3 (2021+)"]
@@ -43,7 +43,7 @@ def render_dataset1_tab():
             fig_focus = px.bar(focus_ct.reset_index().melt(id_vars="era", var_name="Focus", value_name="Share (%)"), x="era", y="Share (%)", color="Focus", barmode="stack")
             st.plotly_chart(fig_focus, use_container_width=True)
 
-    quotes_path = Path("dataset1_reddit/top_qwen_beauty_quotes_by_era.csv")
+    quotes_path = Path("results/top_qwen_beauty_quotes_by_era.csv")
     if quotes_path.exists():
         st.subheader("4. Interactive Explorer: Top 75 Representative Quotes by Era")
         q_df = pd.read_csv(quotes_path)
