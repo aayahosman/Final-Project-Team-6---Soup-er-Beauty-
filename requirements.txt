@@ -3,9 +3,9 @@ pandas
 plotly
 numpy
 matplotlib
-gensim
-scikit-learn
-spacy
-nltk
-sentence-transformers
-bertopic
+#gensim
+#scikit-learn
+#spacy
+#nltk
+#sentence-transformers
+#bertopic
