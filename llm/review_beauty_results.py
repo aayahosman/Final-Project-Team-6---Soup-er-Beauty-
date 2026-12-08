@@ -23,7 +23,7 @@ st.set_page_config(
 )
 
 #DEFAULT_INPUT = "results/beauty_classification_test500.csv"
-DEFAULT_INPUT = "results/beauty_classification_test1000.csv"
+DEFAULT_INPUT = "results/beauty_classification_all.csv"
 
 THEME_LABELS = {
     "body_image_weight": "Body image / weight",
@@ -445,14 +445,6 @@ with tab_overview:
                 f"to "
                 f"{df['created_datetime'].max().date()}"
             )
-
-    st.warning(
-        "Interpretation note: this is a 1000-record pilot drawn "
-        "from the 59,040 first-stage beauty candidates, not a "
-        "random sample of the entire Reddit corpus. Stage 2 "
-        "relevance rates should not be generalized to all Reddit "
-        "records without accounting for the first-stage filtering."
-    )
 
 
 # =========================================================
