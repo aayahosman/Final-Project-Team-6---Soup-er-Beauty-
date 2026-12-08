@@ -681,6 +681,83 @@ with tab_themes:
             "qwen_drama_mentions."
         )
 
+    # -----------------------------------------------------
+    # TOP 10 MOST-MENTIONED DRAMAS (QWEN RESULTS)
+    # -----------------------------------------------------
+
+    st.markdown("---")
+    st.subheader("Top 10 most-mentioned dramas")
+
+    st.caption(
+        "Counts are based on explicit drama titles extracted by Qwen "
+        "from beauty-relevant records. Each record contributes at most "
+        "once to a given drama."
+    )
+
+    drama_record_rows = []
+    for _, row in rel_df.iterrows():
+        seen_drama_names = set()
+        for drama in row.get("qwen_drama_mentions_list", []):
+            drama_name = str(drama).strip()
+            drama_key = normalize_drama_name(drama_name)
+            if not drama_name or not drama_key or drama_key in seen_drama_names:
+                continue
+            seen_drama_names.add(drama_key)
+            drama_record_rows.append({
+                "Drama": drama_name,
+                "Drama_key": drama_key,
+            })
+
+    if drama_record_rows:
+
+        drama_mention_counts = (
+            pd.DataFrame(drama_record_rows)
+            .groupby(["Drama_key", "Drama"], as_index=False)
+            .size()
+            .rename(columns={"size": "Records"})
+            .sort_values("Records", ascending=False)
+        )
+
+        key_totals = (
+            drama_mention_counts.groupby("Drama_key")["Records"]
+            .sum()
+            .sort_values(ascending=False)
+        )
+        top_drama_keys = key_totals.head(10).index.tolist()
+
+        top_drama_counts = (
+            drama_mention_counts[
+                drama_mention_counts["Drama_key"].isin(top_drama_keys)
+            ]
+            .sort_values("Records", ascending=False)
+            .drop_duplicates("Drama_key")
+            .copy()
+        )
+        top_drama_counts["Records"] = top_drama_counts["Drama_key"].map(key_totals)
+        top_drama_counts = top_drama_counts.sort_values("Records", ascending=True)
+
+        fig = px.bar(
+            top_drama_counts,
+            x="Records",
+            y="Drama",
+            orientation="h",
+            text=top_drama_counts["Records"].map(lambda v: f"{v:,}"),
+            hover_data={"Records": ":,", "Drama_key": False},
+            title="Top 10 dramas mentioned in beauty-relevant records",
+        )
+        fig.update_traces(textposition="outside", cliponaxis=False)
+        fig.update_layout(
+            xaxis_title="Number of records",
+            yaxis_title="",
+            xaxis=dict(range=[0, max(top_drama_counts["Records"].max() * 1.15, 5)]),
+            margin=dict(l=10, r=40, t=50, b=20),
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True,
+            key="top_10_drama_mentions_chart",
+        )
 
 # =========================================================
 # TAB 3: AUDIENCE AND DRAMA PATTERNS
@@ -772,98 +849,6 @@ with tab_patterns:
         else:
 
             st.info("Appearance subject column unavailable.")
-
-
-    # -----------------------------------------------------
-    # DRAMA MENTIONS
-    # -----------------------------------------------------
-
-    st.markdown("**Drama mentions**")
-
-    drama_rows = []
-
-    for _, row in rel_df.iterrows():
-
-        for drama in row.get(
-            "qwen_drama_mentions_list",
-            []
-        ):
-
-            drama_rows.append({
-                "Drama": drama
-            })
-
-    if drama_rows:
-
-        dramas = (
-            pd.DataFrame(drama_rows)["Drama"]
-            .value_counts()
-            .rename_axis("Drama")
-            .reset_index(name="Records")
-        )
-
-        fig = px.bar(
-            dramas.sort_values("Records"),
-            x="Records",
-            y="Drama",
-            orientation="h",
-            text="Records",
-        )
-
-        fig.update_layout(
-            xaxis_title="Number of records",
-            yaxis_title="",
-        )
-
-        st.plotly_chart(
-            fig,
-            use_container_width=True,
-            key="drama_mentions_chart",
-        )
-
-    else:
-
-        st.info(
-            "No explicit drama mentions were extracted "
-            "in the relevant records."
-        )
-
-
-    # -----------------------------------------------------
-    # ADDITIONAL DISCUSSION DIMENSIONS
-    # -----------------------------------------------------
-
-    bool_metrics = {
-        "Actor appearance discussion":
-            "qwen_actor_appearance_bool",
-
-        "Casting appearance criticism":
-            "qwen_casting_criticism_bool",
-
-        "Cross-drama comparison":
-            "qwen_comparison_bool",
-    }
-
-    metric_data = [
-        {
-            "Dimension": name,
-            "Records": int(rel_df[col].sum()),
-        }
-        for name, col in bool_metrics.items()
-        if col in rel_df.columns
-    ]
-
-    if metric_data:
-
-        st.markdown(
-            "**Additional discussion dimensions**"
-        )
-
-        st.dataframe(
-            pd.DataFrame(metric_data),
-            use_container_width=True,
-            hide_index=True,
-        )
 
 
 # =========================================================
