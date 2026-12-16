@@ -4,8 +4,6 @@
 # Exported datasets
 *.csv
 
-!dataset2_llm/results/pure_qwen_output_4500.csv
-
 # DuckDB databases
 *.duckdb
 
