@@ -1459,7 +1459,7 @@ st.sidebar.caption(
 
 with tab_era:
     st.subheader("Beauty discourse across K-drama eras (2009–2023)")
-    edf = pd.read_csv("results/pure_qwen_output_4500.csv")
+    edf = pd.read_csv("dataset2_llm/results/pure_qwen_output_4500.csv")
     edf["rel"] = edf["is_beauty_discourse"].astype(str).str.lower().isin(["true", "1", "yes"])
     blues = ["#0D3B66", "#1D63B8", "#4A90E2", "#7FB3D5", "#B8D8E8", "#D6EAF8"]
 
